@@ -1,50 +1,58 @@
-﻿import { TeleseryeProject, VeoSegment } from '../types/teleserye';
+import { TeleseryeProject } from '../types/teleserye';
+import { buildVeoPrompt } from './prompts';
 
-function buildPromptText(project: TeleseryeProject, seg: VeoSegment): string {
-  const loc = project.locations.find((l) => l.id === seg.locationId);
-  const cast = seg.characterIds
-    .map((id) => project.characters.find((c) => c.id === id))
-    .filter(Boolean);
+export function formatProjectAsTxt(project: TeleseryeProject): string {
+  const header = [
+    '====================================================================',
+    'TELESERYE STUDIO PH · VEO 3 / 3.1 BATCH PROMPT PACK',
+    '====================================================================',
+    `Project ID: ${project.id}`,
+    `Title: ${project.metadata.titleTagalog} (${project.metadata.titleEnglish})`,
+    `Theme: ${project.metadata.theme} | Holiday Hook: ${project.metadata.holidayHook}`,
+    `Tropes: ${project.metadata.secondaryTropes.join(', ')}`,
+    `Logline: ${project.metadata.logline}`,
+    `Runtime: ${project.metadata.targetRuntimeSeconds}s (${project.segments.length} segments)`,
+    '',
+    '--- LOCKED CHARACTER BIBLES ---',
+    ...project.characters.map(
+      (c) => `[${c.role}] ${c.name} (${c.age}): ${c.veoVisualAnchor}`
+    ),
+    '',
+    '--- LOCKED LOCATION BIBLES ---',
+    ...project.locations.map((l) => `[${l.name}] ${l.veoEnvironmentAnchor}`),
+    '',
+    '--- 2-MINUTE VEO 3 / 3.1 SEGMENT PROMPTS ---',
+  ];
 
-  const envLine = loc ? `ENV: ${loc.veoEnvironmentAnchor}.` : '';
-  const castLine = cast.length
-    ? `CAST: ${cast.map((c) => `${c!.name} (${c!.veoVisualAnchor})`).join(' | ')}.`
-    : '';
-  const dialogue = seg.dialogueLines
-    .map((d) => {
-      const spk = project.characters.find((c) => c.id === d.speakerId)?.name ?? 'Speaker';
-      return `${spk} (${d.deliveryCue}): "${d.line}"`;
-    })
-    .join(' ');
+  const body = project.segments.map((seg) => {
+    return `\n### ${seg.id} | ${seg.timecode} (${seg.durationSeconds}s) | ${seg.arcBeat}\n${buildVeoPrompt(
+      project,
+      seg
+    )}`;
+  });
 
-  return [
-    `[VEO 3.1 | ${seg.id} | ${seg.durationSeconds}s | Cinematic Pinoy TV Drama]`,
-    envLine,
-    castLine,
-    `CAMERA: ${seg.cameraFramingAndMovement}.`,
-    `ACTION: Start—${seg.actionBeats.start} Mid—${seg.actionBeats.mid} End—${seg.actionBeats.end}`,
-    dialogue ? `DIALOGUE: ${dialogue}` : 'DIALOGUE: (Silent / visual beat)',
-    `AUDIO: Bed—${seg.audio.ambientBed} | SFX—${seg.audio.spotSfx} | Music—${seg.audio.musicalCue}`,
-  ]
-    .filter(Boolean)
-    .join('\n');
+  return [...header, ...body].join('\n');
 }
 
-export function exportVeoBatchTxt(project: TeleseryeProject) {
-  const lines = [
-    `=== TELESERYE STUDIO PH · VEO 3 / 3.1 PROMPT PACK ===`,
-    `Title: ${project.metadata.titleTagalog} (${project.metadata.titleEnglish})`,
-    `Logline: ${project.metadata.logline}`,
-    ``,
-    ...project.segments.map((seg) => {
-      return `--- ${seg.id} (${seg.timecode} | ${seg.durationSeconds}s | ${seg.arcBeat}) ---\n${buildPromptText(project, seg)}\n`;
-    }),
-  ];
-  const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+export function exportVeoBatchTxt(project: TeleseryeProject): void {
+  const content = formatProjectAsTxt(project);
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${project.id}-veo-prompts.txt`;
-  a.click();
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${project.id}-veo-prompts.txt`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+export function exportProjectJson(project: TeleseryeProject): void {
+  const blob = new Blob([JSON.stringify(project, null, 2)], {
+    type: 'application/json;charset=utf-8',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${project.id}-project.json`;
+  link.click();
   URL.revokeObjectURL(url);
 }
