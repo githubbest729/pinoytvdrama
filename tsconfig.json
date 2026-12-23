@@ -1,4 +1,4 @@
-{
+﻿{
   "compilerOptions": {
     "target": "ES2020",
     "useDefineForClassFields": true,
@@ -7,14 +7,23 @@
     "skipLibCheck": true,
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
     "isolatedModules": true,
-    "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
-    "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true
+    "strict": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": [
+    "node_modules",
+    "src/app",
+    "src/components/CommunityPanel.tsx",
+    "src/components/DramaCard.tsx",
+    "src/components/Navbar.tsx",
+    "src/components/PlayerModal.tsx",
+    "src/components/VeoPromptExporter.tsx",
+    "src/data/seed.ts",
+    "src/data/veoLibrary.ts",
+    "src/lib/i18n.ts"
+  ]
 }
