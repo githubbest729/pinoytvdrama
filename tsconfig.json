@@ -1,4 +1,4 @@
-﻿{
+{
   "compilerOptions": {
     "target": "ES2020",
     "useDefineForClassFields": true,
@@ -14,16 +14,5 @@
     "strict": true
   },
   "include": ["src"],
-  "exclude": [
-    "node_modules",
-    "src/app",
-    "src/components/CommunityPanel.tsx",
-    "src/components/DramaCard.tsx",
-    "src/components/Navbar.tsx",
-    "src/components/PlayerModal.tsx",
-    "src/components/VeoPromptExporter.tsx",
-    "src/data/seed.ts",
-    "src/data/veoLibrary.ts",
-    "src/lib/i18n.ts"
-  ]
+  "exclude": ["node_modules"]
 }
