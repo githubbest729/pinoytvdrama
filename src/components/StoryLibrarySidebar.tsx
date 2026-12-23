@@ -1,24 +1,26 @@
 import React, { useMemo, useState } from 'react';
-import {
-  HolidayHook,
-  LibraryEntry,
-  STORY_LIBRARY,
-} from '../data/storyLibrary';
+import { DramaTheme, HolidayHook, TeleseryeProject } from '../types/teleserye';
 import { exportVeoBatchTxt } from '../lib/exporters';
-import { TeleseryeProject, Trope } from '../types/teleserye';
 
-const THEMES: Array<'All' | Trope> = [
+interface StoryLibrarySidebarProps {
+  stories: TeleseryeProject[];
+  activeStoryId: string;
+  onSelectStory: (story: TeleseryeProject) => void;
+}
+
+const THEMES: Array<DramaTheme | 'All'> = [
   'All',
-  'OFW Sacrifice',
-  'Breadwinner Guilt',
-  'Secret Heir / Ampon',
-  'Rich vs. Poor Romance',
-  'Barangay Gossip',
-  'Utang na Loob',
-  'Barkada Betrayal',
+  'Family Inheritance',
+  'OFW Homecoming',
+  'Secret Heiress',
+  'Forbidden Romance',
+  'Corporate Revenge',
+  'Barangay Rivalry',
+  'Medical Drama',
+  'Legal Thriller',
 ];
 
-const HOLIDAY_HOOKS: HolidayHook[] = [
+const HOLIDAYS: Array<HolidayHook | 'All'> = [
   'All',
   'Noche Buena',
   'Simbang Gabi',
@@ -29,149 +31,152 @@ const HOLIDAY_HOOKS: HolidayHook[] = [
   'None',
 ];
 
-interface StoryLibrarySidebarProps {
-  onLoadProject: (project: TeleseryeProject) => void;
-  activeProjectId?: string;
-}
-
 export const StoryLibrarySidebar: React.FC<StoryLibrarySidebarProps> = ({
-  onLoadProject,
-  activeProjectId,
+  stories,
+  activeStoryId,
+  onSelectStory,
 }) => {
-  const [keyword, setKeyword] = useState('');
-  const [theme, setTheme] = useState<'All' | Trope>('All');
-  const [holiday, setHoliday] = useState<HolidayHook>('All');
+  const [search, setSearch] = useState('');
+  const [themeFilter, setThemeFilter] = useState<DramaTheme | 'All'>('All');
+  const [holidayFilter, setHolidayFilter] = useState<HolidayHook | 'All'>('All');
 
   const filtered = useMemo(() => {
-    const q = keyword.trim().toLowerCase();
-    return STORY_LIBRARY.filter(({ seed }) => {
-      const matchTheme = theme === 'All' || seed.theme === theme;
-      const matchHoliday = holiday === 'All' || seed.holidayHook === holiday;
-      const matchKeyword =
-        !q ||
-        seed.titleTagalog.toLowerCase().includes(q) ||
-        seed.titleEnglish.toLowerCase().includes(q) ||
-        seed.logline.toLowerCase().includes(q) ||
-        seed.setting.toLowerCase().includes(q) ||
-        seed.lead.name.toLowerCase().includes(q) ||
-        seed.rival.name.toLowerCase().includes(q);
-      return matchTheme && matchHoliday && matchKeyword;
+    const q = search.trim().toLowerCase();
+    return stories.filter((story) => {
+      if (themeFilter !== 'All' && story.metadata.theme !== themeFilter) return false;
+      if (holidayFilter !== 'All' && story.metadata.holidayHook !== holidayFilter) return false;
+      if (!q) return true;
+      const haystack = [
+        story.metadata.titleTagalog,
+        story.metadata.titleEnglish,
+        story.metadata.logline,
+        story.metadata.theme,
+        story.metadata.holidayHook,
+        ...story.characters.map((c) => c.name),
+        ...story.locations.map((l) => l.name),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
     });
-  }, [keyword, theme, holiday]);
-
-  const handleQuickExport = (e: React.MouseEvent, entry: LibraryEntry) => {
-    e.stopPropagation();
-    exportVeoBatchTxt(entry.project);
-  };
+  }, [stories, search, themeFilter, holidayFilter]);
 
   return (
-    <aside className="w-full lg:w-80 shrink-0 rounded-xl border border-slate-800 bg-slate-900/90 p-4 space-y-4 h-fit lg:sticky lg:top-6">
-      <div className="space-y-1">
-        <h2 className="text-sm font-bold text-amber-400">
-          Pinoy Drama Library ({filtered.length}/{STORY_LIBRARY.length})
-        </h2>
-        <p className="text-[11px] text-slate-400">
-          Filter 20 full 2-min arcs with locked bibles &amp; 11 Veo 3 beats each.
-        </p>
+    <aside className="flex h-screen w-full flex-col border-r border-slate-800 bg-slate-900 lg:w-80 xl:w-96">
+      <div className="border-b border-slate-800 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold uppercase tracking-wider text-amber-400">
+              Pinoy Drama Library
+            </h2>
+            <p className="text-xs text-slate-400">2-minute arcs · 11 Veo beats each</p>
+          </div>
+          <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-300">
+            {filtered.length} / {stories.length}
+          </span>
+        </div>
+
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search title, cast, setting..."
+          className="mt-3 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+        />
+
+        <div className="mt-2.5 grid grid-cols-2 gap-2">
+          <select
+            value={themeFilter}
+            onChange={(e) => setThemeFilter(e.target.value as DramaTheme | 'All')}
+            className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-slate-200 focus:border-amber-400 focus:outline-none"
+          >
+            {THEMES.map((t) => (
+              <option key={t} value={t}>
+                {t === 'All' ? 'All Themes' : t}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={holidayFilter}
+            onChange={(e) => setHolidayFilter(e.target.value as HolidayHook | 'All')}
+            className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-slate-200 focus:border-amber-400 focus:outline-none"
+          >
+            {HOLIDAYS.map((h) => (
+              <option key={h} value={h}>
+                {h === 'All' ? 'All Holidays' : h}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
-      {/* Search */}
-      <input
-        type="text"
-        value={keyword}
-        onChange={(e) => setKeyword(e.target.value)}
-        placeholder="Search title, character, setting..."
-        className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:border-amber-400 outline-none"
-      />
-
-      {/* Theme Filter */}
-      <div className="space-y-1">
-        <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-          Theme / Trope
-        </label>
-        <select
-          value={theme}
-          onChange={(e) => setTheme(e.target.value as 'All' | Trope)}
-          className="w-full rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 focus:border-amber-400 outline-none"
-        >
-          {THEMES.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* Holiday Hook Filter */}
-      <div className="space-y-1">
-        <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-          Holiday Hook
-        </label>
-        <select
-          value={holiday}
-          onChange={(e) => setHoliday(e.target.value as HolidayHook)}
-          className="w-full rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 focus:border-amber-400 outline-none"
-        >
-          {HOLIDAY_HOOKS.map((h) => (
-            <option key={h} value={h}>
-              {h}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* Story List */}
-      <div className="max-h-[460px] space-y-2 overflow-y-auto pr-1">
+      <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
         {filtered.length === 0 ? (
-          <p className="rounded-lg border border-slate-800 bg-slate-950 p-3 text-center text-xs text-slate-400">
-            No story arcs matched your filters.
-          </p>
+          <div className="rounded-lg border border-dashed border-slate-700 p-6 text-center text-xs text-slate-400">
+            No story arcs match your current filters.
+          </div>
         ) : (
-          filtered.map((entry) => {
-            const isSelected = activeProjectId === entry.project.id;
+          filtered.map((story, idx) => {
+            const isActive = story.id === activeStoryId;
             return (
               <div
-                key={entry.seed.id}
-                onClick={() => onLoadProject(entry.project)}
-                className={`cursor-pointer rounded-lg border p-3 transition space-y-2 ${
-                  isSelected
-                    ? 'border-amber-400 bg-slate-800/90'
-                    : 'border-slate-800 bg-slate-950 hover:border-slate-600'
+                key={story.id}
+                onClick={() => onSelectStory(story)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') onSelectStory(story);
+                }}
+                className={`cursor-pointer rounded-xl border p-3 transition ${
+                  isActive
+                    ? 'border-amber-400 bg-amber-400/10 shadow-md shadow-amber-950/30'
+                    : 'border-slate-800 bg-slate-950/60 hover:border-slate-600'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-xs font-bold text-amber-300">
-                      {entry.seed.titleTagalog}
-                    </h3>
-                    <p className="text-[10px] text-slate-400">
-                      {entry.seed.titleEnglish}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] font-mono text-amber-400/90">
+                        #{String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <h3 className="truncate text-sm font-semibold text-slate-100">
+                        {story.metadata.titleTagalog}
+                      </h3>
+                    </div>
+                    <p className="truncate text-xs text-slate-400">
+                      {story.metadata.titleEnglish}
                     </p>
                   </div>
                   <button
                     type="button"
-                    onClick={(e) => handleQuickExport(e, entry)}
-                    className="shrink-0 rounded bg-emerald-600/20 px-2 py-1 text-[10px] font-semibold text-emerald-300 border border-emerald-700/60 hover:bg-emerald-600/40"
-                    title="Export Veo 3 prompt plan (.txt)"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      exportVeoBatchTxt(story);
+                    }}
+                    className="shrink-0 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/20"
                   >
                     Export .txt
                   </button>
                 </div>
 
-                <div className="flex flex-wrap gap-1">
-                  <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
-                    {entry.seed.theme}
+                <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-400">
+                  {story.metadata.logline}
+                </p>
+
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                  <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-300">
+                    {story.metadata.theme}
                   </span>
-                  {entry.seed.holidayHook !== 'None' && (
-                    <span className="rounded bg-red-950/80 px-1.5 py-0.5 text-[10px] text-red-300">
-                      {entry.seed.holidayHook}
+                  {story.metadata.holidayHook !== 'None' && (
+                    <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium text-amber-300">
+                      {story.metadata.holidayHook}
                     </span>
                   )}
+                  <span className="ml-auto text-[10px] text-slate-500">
+                    {story.segments.length} clips · 120s
+                  </span>
                 </div>
-
-                <p className="text-[11px] leading-snug text-slate-400 line-clamp-2">
-                  {entry.seed.logline}
-                </p>
               </div>
             );
           })
